@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Visitor Info Collector</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f0f0f0; }
+    h1 { color: #333; }
+    pre { background: #fff; padding: 15px; border-radius: 5px; overflow-x: auto; }
+    button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Visitor Info Collector</h1>
+  <button id="getLocationBtn">Get Precise Location</button>
+  <pre id="output">Loading visitor info...</pre>
+
+  <script>
+    async function getVisitorInfo() {
+      const output = document.getElementById('output');
+
+      // Get IP and basic info from external API
+      try {
+        const ipRes = await fetch('https://ipapi.co/json/');
+        const ipData = await ipRes.json();
+
+        // Collect browser info
+        const browserInfo = {
+          userAgent: navigator.userAgent,
+          language: navigator.language,
+          platform: navigator.platform,
+          screenResolution: `${window.screen.width}x${window.screen.height}`,
+          colorDepth: window.screen.colorDepth,
+          timezoneOffset: new Date().getTimezoneOffset(),
+          hardwareConcurrency: navigator.hardwareConcurrency || 'unknown',
+          cookieEnabled: navigator.cookieEnabled,
+        };
+
+        const visitorData = {
+          ip: ipData.ip,
+          city: ipData.city,
+          region: ipData.region,
+          country: ipData.country_name,
+          postal: ipData.postal,
+          latitude: ipData.latitude,
+          longitude: ipData.longitude,
+          timezone: ipData.timezone,
+          browser: browserInfo,
+          preciseLocation: null,
+        };
+
+        output.textContent = JSON.stringify(visitorData, null, 2);
+
+        // Handle precise location button
+        document.getElementById('getLocationBtn').onclick = () => {
+          if (!navigator.geolocation) {
+            alert('Geolocation is not supported by your browser.');
+            return;
+          }
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              visitorData.preciseLocation = {
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+                accuracy: position.coords.accuracy + ' meters',
+              };
+              output.textContent = JSON.stringify(visitorData, null, 2);
+            },
+            (error) => {
+              alert('Error getting location: ' + error.message);
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+          );
+        };
+      } catch (err) {
+        output.textContent = 'Error fetching visitor info: ' + err.message;
+      }
+    }
+
+    getVisitorInfo();
+  </script>
+</body>
+</html>
